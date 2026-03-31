@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventor Memory Match</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            text-align: center;
+            padding: 20px;
+            margin: 0;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 1.2em;
+            margin-bottom: 30px;
+        }
+        
+        .info-box {
+            background: #E8EAF6;
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            font-size: 1.1em;
+            color: #333;
+        }
+        
+        .game-section {
+            display: none;
+        }
+        
+        .game-section.active {
+            display: block;
+        }
+        
+        .progress {
+            font-size: 1.3em;
+            color: #667eea;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+        
+        .score-display {
+            font-size: 1.2em;
+            color: #764ba2;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+        
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 30px 0;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        .memory-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            padding: 20px;
+            height: 120px;
+            cursor: pointer;
+            font-size: 2.5em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .memory-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .memory-card.flipped {
+            background: white;
+            color: #333;
+            font-size: 1.1em;
+            border-color: #764ba2;
+        }
+        
+        .memory-card.matched {
+            background: #4CAF50;
+            border-color: #2E7D32;
+            color: white;
+            cursor: default;
+        }
+        
+        .memory-card.matched:hover {
+            transform: none;
+        }
+        
+        .controls {
+            margin-top: 30px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 25px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            background: #764ba2;
+            transform: scale(1.05);
+        }
+        
+        .feedback {
+            font-size: 1.5em;
+            margin: 20px 0;
+            min-height: 40px;
+            font-weight: bold;
+        }
+        
+        .feedback.correct {
+            color: #4CAF50;
+        }
+        
+        .feedback.incorrect {
+            color: #f44336;
+        }
+        
+        .end-screen {
+            text-align: center;
+            padding: 30px;
+        }
+        
+        .end-screen h2 {
+            font-size: 2.5em;
+            color: #4CAF50;
+            margin-bottom: 20px;
+        }
+        
+        .final-score {
+            font-size: 2em;
+            color: #667eea;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Inventor Memory Match</h1>
+        <p class="subtitle">Match inventors with their inventions and how we use them today!</p>
+        
+        <div class="info-box">
+            Click cards to find matching pairs: Inventor, Invention, and How We Use It Today!
+        </div>
+        
+        <div class="game-section active" id="gameScreen">
+            <div class="progress" id="progress"></div>
+            <div class="score-display" id="scoreDisplay"></div>
+            
+            <div class="game-grid" id="gameGrid"></div>
+            
+            <div class="feedback" id="feedback"></div>
+            
+            <div class="controls">
+                <button onclick="resetGame()">New Game</button>
+            </div>
+        </div>
+        
+        <div class="game-section" id="endScreen">
+            <div class="end-screen">
+                <h2>Amazing Memory Skills!</h2>
+                <p class="final-score" id="finalScore"></p>
+                <p style="font-size: 1.5em; margin: 20px 0;">You matched all the inventors!</p>
+                <button onclick="resetGame()">Play Again</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const cardPairs = [
+            {
+                inventor: "Alexander Graham Bell",
+                invention: "Telephone",
+                use: "We call people today"
+            },
+            {
+                inventor: "Garrett Morgan",
+                invention: "Traffic Light",
+                use: "Keeps us safe crossing"
+            },
+            {
+                inventor: "Thomas Edison",
+                invention: "Light Bulb",
+                use: "Lights our homes"
+            }
+        ];
+
+        let cards = [];
+        let firstCard = null;
+        let secondCard = null;
+        let matchesFound = 0;
+        let moves = 0;
+        let canFlip = true;
+
+        function initGame() {
+            cards = [];
+            cardPairs.forEach(function(pair) {
+                cards.push({
+                    text: pair.inventor,
+                    matched: false,
+                    id: pair.inventor
+                });
+                cards.push({
+                    text: pair.invention,
+                    matched: false,
+                    id: pair.invention
+                });
+                cards.push({
+                    text: pair.use,
+                    matched: false,
+                    id: pair.use
+                });
+            });
+
+            cards = cards.sort(function() { return Math.random() - 0.5; });
+            
+            firstCard = null;
+            secondCard = null;
+            matchesFound = 0;
+            moves = 0;
+            canFlip = true;
+
+            document.getElementById('gameScreen').classList.add('active');
+            document.getElementById('endScreen').classList.remove('active');
+            document.getElementById('feedback').textContent = '';
+            
+            renderGame();
+        }
+
+        function renderGame() {
+            const gameGrid = document.getElementById('gameGrid');
+            gameGrid.innerHTML = '';
+
+            cards.forEach(function(card, index) {
+                const cardElement = document.createElement('div');
+                cardElement.className = 'memory-card';
+                
+                if (card.matched) {
+                    cardElement.classList.add('matched');
+                    cardElement.classList.add('flipped');
+                    cardElement.textContent = card.text;
+                } else {
+                    cardElement.textContent = '?';
+                    cardElement.onclick = function() { flipCard(index, cardElement); };
+                }
+                
+                gameGrid.appendChild(cardElement);
+            });
+
+            document.getElementById('progress').textContent = 
+                'Matches Found: ' + matchesFound + ' of ' + cardPairs.length;
+            document.getElementById('scoreDisplay').textContent = 
+                'Moves: ' + moves;
+        }
+
+        function flipCard(index, element) {
+            if (!canFlip || cards[index].matched) return;
+            if (firstCard !== null && firstCard.index === index) return;
+            if (secondCard !== null && secondCard.index === index) return;
+
+            element.classList.add('flipped');
+            element.textContent = cards[index].text;
+
+            if (firstCard === null) {
+                firstCard = { index: index, element: element };
+            } else if (secondCard === null) {
+                secondCard = { index: index, element: element };
+                moves++;
+                canFlip = false;
+                checkMatch();
+            }
+        }
+
+        function checkMatch() {
+            const feedback = document.getElementById('feedback');
+            const card1Text = cards[firstCard.index].text;
+            const card2Text = cards[secondCard.index].text;
+
+            let isMatch = false;
+
+            cardPairs.forEach(function(pair) {
+                const texts = [pair.inventor, pair.invention, pair.use];
+                if (texts.includes(card1Text) && texts.includes(card2Text)) {
+                    isMatch = true;
+                }
+            });
+
+            if (isMatch) {
+                cards[firstCard.index].matched = true;
+                cards[secondCard.index].matched = true;
+                firstCard.element.classList.add('matched');
+                secondCard.element.classList.add('matched');
+                matchesFound++;
+                feedback.textContent = 'Match found!';
+                feedback.className = 'feedback correct';
+
+                firstCard = null;
+                secondCard = null;
+                canFlip = true;
+
+                renderGame();
+
+                if (matchesFound === cardPairs.length) {
+                    setTimeout(endGame, 1000);
+                }
+            } else {
+                feedback.textContent = 'No match. Try again!';
+                feedback.className = 'feedback incorrect';
+                setTimeout(function() {
+                    firstCard.element.classList.remove('flipped');
+                    firstCard.element.textContent = '?';
+                    secondCard.element.classList.remove('flipped');
+                    secondCard.element.textContent = '?';
+                    
+                    firstCard = null;
+                    secondCard = null;
+                    canFlip = true;
+                }, 1500);
+            }
+        }
+
+        function endGame() {
+            document.getElementById('gameScreen').classList.remove('active');
+            document.getElementById('endScreen').classList.add('active');
+            document.getElementById('finalScore').textContent = 
+                'You completed it in ' + moves + ' moves!';
+        }
+
+        function resetGame() {
+            initGame();
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
